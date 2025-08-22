@@ -1,0 +1,52 @@
+name: express-app
+
+services:
+  web:
+    build:
+      context: .
+    image: express-app:latest
+    container_name: express-web
+    # Perfíl de desarrollo: monta el código y usa --watch
+    profiles: ["dev"]
+    command: node --watch index.js
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      TZ: America/Santiago
+      PORT: "3000"
+    env_file:
+      - .env
+    volumes:
+      - .:/usr/src/app:cached
+      # Evita que el bind mount pise node_modules del contenedor
+      - /usr/src/app/node_modules
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  web-prod:
+    build:
+      context: .
+    image: express-app:prod
+    container_name: express-web-prod
+    profiles: ["prod"]
+    # Comando por defecto del Dockerfile (node index.js)
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      TZ: America/Santiago
+      PORT: "3000"
+    env_file:
+      - .env
+    # Sin volúmenes en prod (imagen inmutable)
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
